@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "685762516625",
+    "project_id": "joyno-78c67",
+    "storage_bucket": "joyno-78c67.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:685762516625:android:05a063167b601b9d82d130",
+        "android_client_info": {
+          "package_name": "com.example.joyno_media"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOejmShHzZaKMFdZ_iYcBYO2R9FmDGki0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
