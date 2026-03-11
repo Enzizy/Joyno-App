@@ -1,0 +1,68 @@
+workflows:
+  ios_simulator_build:
+    name: iOS Simulator Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: Set up Flutter
+        script: |
+          flutter --version
+          flutter pub get
+      - name: Build iOS Simulator app (no signing)
+        script: |
+          flutter build ios --simulator --debug
+    artifacts:
+      - build/ios/iphonesimulator/**/*.app
+
+  ios_release_testflight:
+    name: iOS Release / TestFlight
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic_appstore_api_key
+    environment:
+      flutter: stable
+      xcode: latest
+      vars:
+        # Set this in Codemagic UI to your real iOS bundle id, e.g. com.yourcompany.joynomedia
+        IOS_BUNDLE_ID: com.example.joynoMedia
+    scripts:
+      - name: Set up Flutter
+        script: |
+          flutter --version
+          flutter pub get
+      - name: Apply iOS bundle id from env
+        script: |
+          if [ -n "$IOS_BUNDLE_ID" ]; then
+            sed -i '' "s/com.example.joynoMedia/$IOS_BUNDLE_ID/g" ios/Runner.xcodeproj/project.pbxproj
+          fi
+      - name: Inject Firebase iOS plist (optional)
+        script: |
+          # Add base64 content of GoogleService-Info.plist in Codemagic env var:
+          # CM_GOOGLE_SERVICE_INFO_PLIST_BASE64
+          if [ -n "$CM_GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            echo "$CM_GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          else
+            echo "CM_GOOGLE_SERVICE_INFO_PLIST_BASE64 not provided. Building without iOS Firebase plist."
+          fi
+      - name: Fetch signing files
+        script: |
+          app-store-connect fetch-signing-files "$IOS_BUNDLE_ID" --type IOS_APP_STORE --create
+      - name: Set up signing
+        script: |
+          keychain initialize
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
